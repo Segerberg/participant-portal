@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="{{ CURRENT_LANGUAGE }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}Flask Boilerplate{% endblock %}</title>
+
+    <!-- Tailwind Lite CSS -->
+    <link rel="stylesheet" href="https://cdn.tailwind-lite.com/1.0.2.css" />
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    {% block head %}{% endblock %}
+</head>
+<body class="min-h-screen flex flex-col bg-gray-50">
+    <!-- Navigation -->
+    <nav class="bg-gray-900 text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <a href="{{ url_for('dummy.index') }}" class="text-xl font-bold">
+                        {{ _('Flask Boilerplate') }}
+                    </a>
+                </div>
+
+                <!-- Desktop Navigation -->
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="{{ url_for('dummy.index') }}" class="hover:text-gray-300 transition-colors">{{ _('Home') }}</a>
+                    <a href="{{ url_for('dummy.items') }}" class="hover:text-gray-300 transition-colors">{{ _('Items') }}</a>
+                    {% if current_user.is_authenticated %}
+                    <a href="{{ url_for('dummy.create_item') }}" class="hover:text-gray-300 transition-colors">{{ _('Create Item') }}</a>
+                    {% endif %}
+                </div>
+
+                <!-- User Menu -->
+                <div class="hidden md:flex items-center space-x-4">
+                    <!-- Language selector -->
+                    <div class="relative" x-data="{ open: false }">
+                        <button @click="open = !open" class="hover:text-gray-300 transition-colors flex items-center">
+                            {{ _('Language') }}
+                            <svg class="ml-1 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div x-show="open" @click.away="open = false" class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-50">
+                            {% for lang in LANGUAGES %}
+                            <a href="{{ url_for(request.endpoint, lang=lang, **request.view_args) }}"
+                               class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                {% if lang == 'en' %}English{% endif %}
+                                {% if lang == 'es' %}Español{% endif %}
+                                {% if lang == 'fr' %}Français{% endif %}
+                            </a>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- User menu -->
+                    {% if current_user.is_authenticated %}
+                    <div class="relative" x-data="{ open: false }">
+                        <button @click="open = !open" class="hover:text-gray-300 transition-colors flex items-center">
+                            {{ current_user.username }}
+                            <svg class="ml-1 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div x-show="open" @click.away="open = false" class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-50">
+                            <a href="{{ url_for('auth.profile') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">{{ _('Profile') }}</a>
+                            <div class="border-t border-gray-100"></div>
+                            <a href="{{ url_for('auth.logout') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">{{ _('Logout') }}</a>
+                        </div>
+                    </div>
+                    {% else %}
+                    <a href="{{ url_for('auth.login') }}" class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-md transition-colors">{{ _('Login') }}</a>
+                    {% endif %}
+                </div>
+
+                <!-- Mobile menu button -->
+                <div class="md:hidden flex items-center">
+                    <button class="text-gray-300 hover:text-white" x-data @click="$dispatch('toggle-mobile-menu')">
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Navigation -->
+        <div class="md:hidden border-t border-gray-700" x-data="{ open: false }" @toggle-mobile-menu.window="open = !open" x-show="open">
+            <div class="px-2 pt-2 pb-3 space-y-1">
+                <a href="{{ url_for('dummy.index') }}" class="block px-3 py-2 text-gray-300 hover:text-white">{{ _('Home') }}</a>
+                <a href="{{ url_for('dummy.items') }}" class="block px-3 py-2 text-gray-300 hover:text-white">{{ _('Items') }}</a>
+                {% if current_user.is_authenticated %}
+                <a href="{{ url_for('dummy.create_item') }}" class="block px-3 py-2 text-gray-300 hover:text-white">{{ _('Create Item') }}</a>
+                <a href="{{ url_for('auth.profile') }}" class="block px-3 py-2 text-gray-300 hover:text-white">{{ _('Profile') }}</a>
+                <a href="{{ url_for('auth.logout') }}" class="block px-3 py-2 text-gray-300 hover:text-white">{{ _('Logout') }}</a>
+                {% else %}
+                <a href="{{ url_for('auth.login') }}" class="block px-3 py-2 text-gray-300 hover:text-white">{{ _('Login') }}</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
+        {% for category, message in messages %}
+        <div class="p-4 rounded-md mb-4 {{ 'bg-red-50 border border-red-200 text-red-800' if category == 'error' else 'bg-blue-50 border border-blue-200 text-blue-800' if category == 'info' else 'bg-green-50 border border-green-200 text-green-800' }}">
+            <div class="flex">
+                <div class="flex-1">{{ message }}</div>
+                <button onclick="this.parentElement.parentElement.remove()" class="ml-4 text-current opacity-70 hover:opacity-100">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <!-- Main content -->
+    <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-8 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid md:grid-cols-2 gap-8">
+                <div>
+                    <h5 class="text-lg font-bold mb-2">{{ _('Flask Boilerplate') }}</h5>
+                    <p class="text-gray-400">{{ _('A flexible Flask application boilerplate') }}</p>
+                </div>
+                <div>
+                    <h5 class="text-lg font-bold mb-2">{{ _('Links') }}</h5>
+                    <ul class="space-y-1">
+                        <li><a href="{{ url_for('dummy.index') }}" class="text-gray-400 hover:text-white transition-colors">{{ _('Home') }}</a></li>
+                        <li><a href="{{ url_for('dummy.items') }}" class="text-gray-400 hover:text-white transition-colors">{{ _('Items') }}</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Alpine.js for interactive components -->
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>
