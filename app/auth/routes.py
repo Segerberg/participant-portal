@@ -1,14 +1,10 @@
-"""
-Authentication routes
-"""
 from flask import render_template, redirect, url_for, flash, request, current_app
 from flask_login import login_required, current_user
 from flask_babel import gettext as _
 from app.auth import bp
-from app.auth.forms import LoginForm, RegistrationForm, ChangePasswordForm
-from app.auth.models import User
+from app.auth.forms import LoginForm
 from app.auth.utils import get_auth_provider
-from app.extensions import db
+
 
 @bp.route('/login', methods=['GET', 'POST'])
 def login():
@@ -53,33 +49,6 @@ def logout():
 
     return redirect(url_for('dummy.index'))
 
-@bp.route('/register', methods=['GET', 'POST'])
-@login_required
-def register():
-    """Registration route - Admin only"""
-    if not current_user.is_admin:
-        flash(_('Access denied. Admin privileges required.'), 'error')
-        return redirect(url_for('dummy.index'))
-
-    # Only allow registration for local auth
-    if current_app.config.get('AUTH_TYPE') != 'local':
-        flash(_('Registration is not available with this authentication method.'), 'error')
-        return redirect(url_for('auth.login'))
-
-    form = RegistrationForm()
-    if form.validate_on_submit():
-        user = User(
-            username=form.username.data,
-            email=form.email.data,
-            is_admin=form.is_admin.data
-        )
-        user.set_password(form.password.data)
-        user.save()
-
-        flash(_('User created successfully!'), 'success')
-        return redirect(url_for('auth.register'))  # Stay on page to create more users
-
-    return render_template('auth/register.html', form=form)
 
 @bp.route('/profile')
 @login_required
@@ -87,26 +56,6 @@ def profile():
     """User profile route"""
     return render_template('auth/profile.html')
 
-@bp.route('/change-password', methods=['GET', 'POST'])
-@login_required
-def change_password():
-    """Change password route"""
-    # Only allow password change for local auth
-    if current_app.config.get('AUTH_TYPE') != 'local':
-        flash(_('Password change is not available with this authentication method.'), 'error')
-        return redirect(url_for('auth.profile'))
-
-    form = ChangePasswordForm()
-    if form.validate_on_submit():
-        if current_user.check_password(form.current_password.data):
-            current_user.set_password(form.new_password.data)
-            db.session.commit()
-            flash(_('Password changed successfully!'), 'success')
-            return redirect(url_for('auth.profile'))
-        else:
-            flash(_('Current password is incorrect.'), 'error')
-
-    return render_template('auth/change_password.html', form=form)
 
 @bp.route('/openid/login')
 def openid_login():

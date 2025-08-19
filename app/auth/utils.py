@@ -1,6 +1,3 @@
-"""
-Authentication utilities and providers
-"""
 from abc import ABC, abstractmethod
 from flask import current_app, session, url_for, redirect
 from flask_login import login_user, logout_user, current_user

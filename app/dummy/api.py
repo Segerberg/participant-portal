@@ -1,6 +1,3 @@
-"""
-Dummy app API endpoints
-"""
 from flask import jsonify, request
 from flask_login import login_required
 from app.dummy import bp

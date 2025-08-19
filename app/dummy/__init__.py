@@ -1,6 +1,3 @@
-"""
-Dummy app blueprint
-"""
 from flask import Blueprint
 
 bp = Blueprint('dummy', __name__)
